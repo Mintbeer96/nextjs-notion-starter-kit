@@ -9,6 +9,7 @@ import * as React from 'react'
 import BodyClassName from 'react-body-classname'
 import {
   type NotionComponents,
+  NotionContextProvider,
   NotionRenderer,
   useNotionContext
 } from 'react-notion-x'
@@ -17,12 +18,14 @@ import { EmbeddedTweet, TweetNotFound, TweetSkeleton } from 'react-tweet'
 import { useSearchParam } from 'react-use'
 
 import type * as types from '@/lib/types'
+import { getBlogHome } from '@/lib/blog-home'
 import * as config from '@/lib/config'
 import { mapImageUrl } from '@/lib/map-image-url'
 import { mapPageUrl } from '@/lib/map-page-url'
 import { searchNotion } from '@/lib/search-notion'
 import { useDarkMode } from '@/lib/use-dark-mode'
 
+import { BlogHome } from './BlogHome'
 import { Footer } from './Footer'
 import { GitHubShareButton } from './GitHubShareButton'
 import { NotionPageHeader } from './NotionPageHeader'
@@ -213,8 +216,6 @@ export function NotionPage({
   const keys = Object.keys(recordMap?.block || {})
   const block = getBlockValue(recordMap?.block?.[keys[0]!])!
 
-  // const isRootPage =
-  //   parsePageId(block?.id) === parsePageId(site?.rootNotionPageId)
   const isBlogPost =
     block?.type === 'page' && block?.parent_table === 'collection'
 
@@ -245,6 +246,32 @@ export function NotionPage({
     g.recordMap = recordMap
     g.block = block
   }, [block, pageId, recordMap, site.rootNotionPageId, title])
+
+  if (
+    !isLiteMode &&
+    pageId === site.rootNotionPageId &&
+    block.type === 'page'
+  ) {
+    const content = getBlogHome(block, recordMap)
+    if (content) {
+      return (
+        <NotionContextProvider
+          recordMap={recordMap}
+          components={notionRendererComponents}
+          mapPageUrl={siteMapPageUrl}
+          mapImageUrl={mapImageUrl}
+          rootPageId={site.rootNotionPageId}
+          rootDomain={site.domain}
+          darkMode={isDarkMode}
+          previewImages={!!recordMap.preview_images}
+          showCollectionViewDropdown={false}
+          searchNotion={config.isSearchEnabled ? searchNotion : undefined}
+        >
+          <BlogHome root={block} content={content} />
+        </NotionContextProvider>
+      )
+    }
+  }
 
   return (
     <>

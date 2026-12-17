@@ -9,12 +9,13 @@ export default siteConfig({
   rootNotionSpaceId: null,
 
   // basic site info (required)
-  name: 'Mintbeer_s Blog',
+  name: 'Mintbeer’s Blog',
   domain: 'mintbeer.top',
   author: 'Mintbeer',
 
   // open graph metadata (optional)
-  description: 'My personal tech blog for unreal learners.',
+  description:
+    'Articles and projects by Mintbeer, a Senior Unreal Programmer working on Unreal Engine, C++, and rendering.',
 
   // social usernames (optional)
   // twitter: 'transitive_bs',
