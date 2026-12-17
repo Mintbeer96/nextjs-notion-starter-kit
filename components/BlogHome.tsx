@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import type { PageBlock } from 'notion-types'
 import { getBlockTitle } from 'notion-utils'
@@ -87,12 +88,40 @@ function SiteSearch({ root }: { root: PageBlock }) {
   )
 }
 
-function ArticleList({ posts }: { posts: BlogContent['posts'] }) {
-  const { mapPageUrl } = useNotionContext()
-  const [recent, setRecent] = useState(true)
-  const sorted = [...posts].sort((a, b) =>
-    recent ? b.created - a.created : a.created - b.created
+function Cover({ src }: { src?: string }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <span className={styles.cover} aria-hidden='true'>
+      {src && !failed ? (
+        <Image
+          src={src}
+          alt=''
+          fill
+          sizes='(max-width: 720px) 100px, 154px'
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <Icon path='M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16' />
+      )}
+    </span>
   )
+}
+
+function ArticleList({ posts }: { posts: BlogContent['posts'] }) {
+  const { mapPageUrl, mapImageUrl } = useNotionContext()
+  const [selected, select] = useState('')
+  const categories = ['', ...new Set(posts.map((p) => p.category))].map(
+    (name) => ({
+      name,
+      count: name
+        ? posts.filter((post) => post.category === name).length
+        : posts.length
+    })
+  )
+  const [recent, setRecent] = useState(true)
+  const sorted = posts
+    .filter((post) => !selected || post.category === selected)
+    .sort((a, b) => (recent ? b.created - a.created : a.created - b.created))
   return (
     <section className={styles.section} id='articles'>
       <div className={styles.bar}>
@@ -108,15 +137,50 @@ function ArticleList({ posts }: { posts: BlogContent['posts'] }) {
           {recent ? 'Newest first' : 'Oldest first'}
         </button>
       </div>
-      <ul className={styles.list}>
+      <div
+        className={styles.filters}
+        role='group'
+        aria-label='Filter articles by topic'
+      >
+        {categories.map(({ name: category, count }) => (
+          <button
+            type='button'
+            key={category}
+            aria-pressed={category === selected}
+            onClick={() => select(category)}
+          >
+            {category || 'All'} <span>{count}</span>
+          </button>
+        ))}
+      </div>
+      <select
+        aria-label='Filter articles by topic'
+        className={styles.select}
+        value={selected}
+        onChange={(event) => select(event.target.value)}
+      >
+        {categories.map(({ name: category, count }) => (
+          <option key={category} value={category}>
+            {category || 'All topics'} ({count})
+          </option>
+        ))}
+      </select>
+      <ul className={styles.list} aria-live='polite'>
         {sorted.map((post) => (
           <li key={post.id}>
             <Link href={mapPageUrl(post.id)} prefetch={false}>
-              <time dateTime={new Date(post.created).toISOString()}>
-                {dateFormat.format(post.created)}
-              </time>
-              <span className={styles.postTitle}>{post.title}</span>
-              <span className={styles.tag}>{post.topic}</span>
+              <Cover
+                src={mapImageUrl(post.page.format?.page_cover, post.page)}
+              />
+              <span className={styles.copy}>
+                <span className={styles.meta}>
+                  <time dateTime={new Date(post.created).toISOString()}>
+                    {dateFormat.format(post.created)}
+                  </time>
+                  <span className={styles.tag}>{post.topic}</span>
+                </span>
+                <span className={styles.postTitle}>{post.title}</span>
+              </span>
               <Icon path={arrow} />
             </Link>
           </li>

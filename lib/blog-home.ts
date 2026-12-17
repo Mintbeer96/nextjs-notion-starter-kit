@@ -44,6 +44,8 @@ export function getBlogHome(root: PageBlock, map: ExtendedRecordMap) {
         id,
         title: title.replace(/^Unreal Engine - /, '').replace(/\.$/, ''),
         topic,
+        category: topic === 'Editor' ? 'Unreal Engine' : topic,
+        page,
         created: page.created_time
       }
     ]
