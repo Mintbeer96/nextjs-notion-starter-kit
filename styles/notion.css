@@ -403,3 +403,136 @@
 .notion-equation.notion-equation-block {
   align-items: center;
 }
+
+/* Keep the reading width of individual articles independent of the home page. */
+.notion-frame:has(.index-page) .notion-page-cover-wrapper,
+.notion-frame:has(.index-page) .notion-page-cover-wrapper img {
+  height: clamp(106px, 16vh, 168px) !important;
+  min-height: 0 !important;
+}
+
+.notion-frame:has(.index-page) .notion-page-cover-wrapper {
+  --home-cover: linear-gradient(120deg, #97c5c1, #85d5d0 50%, #b1c9c3);
+  background: var(--home-cover);
+  box-shadow: none;
+}
+
+/* A failed image can render its broken-image indicator above the fallback. */
+.notion-frame:has(.index-page) img.notion-page-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--home-cover);
+}
+
+.index-page.notion-page {
+  --notion-max-width: 1120px;
+  padding-inline: clamp(20px, 4vw, 44px);
+}
+
+.index-page .notion-title {
+  font-size: clamp(1.85rem, 3.4vw, 2.45rem);
+  letter-spacing: -0.03em;
+  margin-bottom: 4px;
+}
+
+.index-page .notion-page-content-inner {
+  flex-flow: row wrap;
+  justify-content: center;
+  column-gap: 24px;
+  width: 100%;
+  min-width: 0;
+}
+
+.index-page .notion-page-content-inner > * {
+  min-width: 0;
+  flex: 0 0 100%;
+}
+
+.index-page .notion-page-content-inner > .notion-text:first-child {
+  padding-inline: max(0px, (100% - 40rem) / 2);
+  text-align: center;
+  text-wrap: balance;
+  margin: 0 0 6px;
+}
+
+.index-page .notion-page-content-inner > .notion-page-link {
+  width: auto;
+  flex: 0 0 auto;
+  align-items: center;
+  color: var(--fg-color);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.index-page .notion-page-link .notion-page-icon-inline {
+  display: none;
+}
+
+.index-page .notion-page-link .notion-page-title-text {
+  border-color: #70b9b7;
+}
+
+.index-page .notion-h2 {
+  margin-top: 2rem;
+  font-size: clamp(1.3rem, 2vw, 1.55rem);
+  letter-spacing: -0.02em;
+}
+
+.index-page .notion-gallery-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));
+  grid-auto-rows: auto;
+  gap: 24px;
+  padding-block: 20px 4px;
+}
+
+.index-page .notion-collection-card {
+  min-width: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--fg-color-1);
+  overflow: hidden;
+}
+
+.index-page .notion-gallery-grid .notion-collection-card-cover {
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--bg-color-1);
+}
+
+.index-page .notion-collection-card-cover img {
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.index-page .notion-collection-card-body {
+  padding: 10px 16px 12px;
+}
+
+.index-page .notion-gallery-grid .notion-page-title-text {
+  font-size: 1.05rem;
+  line-height: 1.4;
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.index-page a:focus-visible {
+  outline: 2px solid #3d969a;
+  outline-offset: 3px;
+}
+
+@media (max-width: 540px) {
+  .index-page .notion-page-content-inner {
+    column-gap: 14px;
+  }
+
+  .index-page .notion-gallery-grid {
+    gap: 18px;
+  }
+
+  .index-page .notion-page-content-inner > .notion-page-link {
+    font-size: 0.85rem;
+  }
+}
