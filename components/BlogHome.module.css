@@ -164,26 +164,43 @@ footer.wrap {
   background-image: radial-gradient(var(--line) 0.85px, transparent 0.95px);
   background-size: 14px 14px;
   background-position: center;
-  cursor: pointer;
+}
+.terrain .surface {
+  display: block;
+  width: 100%;
 }
 .terrain canvas {
   display: block;
   width: 100%;
   height: auto;
 }
-.terrain span {
+.surface span,
+.terrain .seed {
   display: flex;
   align-items: center;
   gap: 6px;
   background: var(--paper);
   padding: 4px 6px;
   position: absolute;
-  right: 0;
   bottom: 0;
   font: 12px var(--mono);
   color: var(--muted);
 }
-.terrain:hover span {
+.surface span {
+  right: 0;
+}
+.terrain .seed {
+  left: 0;
+  letter-spacing: 0.025em;
+}
+.seed::before {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
+.surface:hover span,
+.surface:focus-visible span,
+.terrain .seed:hover {
   color: var(--mint);
 }
 .section {

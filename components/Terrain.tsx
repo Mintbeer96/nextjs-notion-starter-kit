@@ -1,29 +1,38 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+
+import { terrainGrid } from '@/lib/terrain'
 
 import styles from './BlogHome.module.css'
 
-// Sample a height field and project it onto two isometric axes. Drawing the
-// farthest cells first keeps the grid on the back slopes out of sight.
-function elevation(x: number, y: number) {
-  const peak = (u: number, v: number, radius: number) =>
-    Math.exp(-((x - u) ** 2 + (y - v) ** 2) / radius)
-  const ridge =
-    1.02 * peak(-0.13, -0.19, 0.105) +
-    0.67 * peak(0.28, -0.48, 0.09) +
-    0.58 * peak(-0.56, 0.15, 0.11) +
-    0.38 * peak(0.53, 0.13, 0.1) +
-    0.29 * peak(0.05, 0.48, 0.09)
-  const rock = Math.abs(
-    Math.sin(10 * x + 3 * Math.cos(5 * y)) + Math.cos(y * 13 - x * 4)
-  )
-  return (
-    (ridge * (1.02 - rock * 0.13 + 0.054 * Math.sin(29 * x + 15 * y)) +
-      0.035 * (1 + Math.sin(8 * x + 4 * y)) * (1 + Math.cos(8 * y))) *
-    115
-  )
+const storageKey = 'mintbeer.terrain.seed.v1'
+
+function loadSeed() {
+  try {
+    const saved = localStorage.getItem(storageKey)
+    if (saved && /^[0-9a-f]{8}$/.test(saved)) return saved
+  } catch {
+    // Storage can be disabled, so keep the seed in component state.
+  }
+  return newSeed()
 }
 
-function draw(canvas: HTMLCanvasElement, shaded: boolean, dark: boolean) {
+function newSeed() {
+  const bits = crypto.getRandomValues(new Uint32Array(1))[0]!
+  const seed = bits.toString(16).padStart(8, '0')
+  try {
+    localStorage.setItem(storageKey, seed)
+  } catch {
+    // Regeneration still works when storage is unavailable.
+  }
+  return seed
+}
+
+function draw(
+  canvas: HTMLCanvasElement,
+  grid: ReturnType<typeof terrainGrid>,
+  shaded: boolean,
+  dark: boolean
+) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   const scale = 2
@@ -55,15 +64,7 @@ function draw(canvas: HTMLCanvasElement, shaded: boolean, dark: boolean) {
     }
   }
   ctx.globalAlpha = 1
-  const n = 40
-  const grid = Array.from({ length: n + 1 }, (_, i) =>
-    Array.from({ length: n + 1 }, (_, j) => {
-      const u = (i * 2) / n - 1
-      const v = (j * 2) / n - 1
-      const z = elevation(u, v)
-      return { x: 230 + (u - v) * 102, y: 162 + (u + v) * 51 - z, z }
-    })
-  )
+  const n = grid.length - 1
   type Point = (typeof grid)[number][number]
   const face = (
     points: Point[],
@@ -108,32 +109,64 @@ function draw(canvas: HTMLCanvasElement, shaded: boolean, dark: boolean) {
 export function Terrain({ dark }: { dark: boolean }) {
   const [shaded, setShaded] = useState(false)
   const ref = useRef<HTMLCanvasElement>(null)
+  const [seed, setSeed] = useState<string>()
   useEffect(() => {
-    if (ref.current) draw(ref.current, shaded, dark)
-  }, [shaded, dark])
+    setSeed(loadSeed())
+  }, [])
+  const grid = useMemo(
+    () => (seed ? terrainGrid(Number.parseInt(seed, 16)) : null),
+    [seed]
+  )
+  useEffect(() => {
+    if (ref.current && grid) draw(ref.current, grid, shaded, dark)
+  }, [grid, shaded, dark])
   return (
-    <button
-      className={styles.terrain}
-      type='button'
-      aria-label='Shaded terrain'
-      aria-pressed={shaded}
-      title={shaded ? 'Show wireframe' : 'Show shaded terrain'}
-      onClick={() => setShaded(!shaded)}
-    >
-      <canvas width={920} height={608} ref={ref} aria-hidden='true' />
-      <span>
+    <div className={styles.terrain}>
+      <button
+        className={styles.surface}
+        type='button'
+        aria-label='Shaded terrain'
+        aria-pressed={shaded}
+        title={shaded ? 'Show wireframe' : 'Show shaded terrain'}
+        onClick={() => setShaded(!shaded)}
+      >
+        <canvas width={920} height={608} ref={ref} aria-hidden='true' />
+        <span>
+          <svg
+            width='14'
+            height='14'
+            viewBox='0 0 16 16'
+            fill='none'
+            stroke='currentColor'
+            aria-hidden='true'
+          >
+            <path d='M8 1 15 5V12L8 15 1 12V5Z M1 5 8 9 15 5 M8 9V15' />
+          </svg>
+          {shaded ? 'Shaded' : 'Wireframe'}
+        </span>
+      </button>
+      <button
+        className={styles.seed}
+        type='button'
+        onClick={() => setSeed(newSeed())}
+        title='Generate a new mountain'
+        aria-label='Generate a new mountain'
+      >
         <svg
           width='14'
           height='14'
-          viewBox='0 0 16 16'
+          viewBox='0 0 20 20'
           fill='none'
           stroke='currentColor'
+          strokeLinecap='round'
+          strokeLinejoin='round'
+          strokeWidth='1.6'
           aria-hidden='true'
         >
-          <path d='M8 1 15 5V12L8 15 1 12V5Z M1 5 8 9 15 5 M8 9V15' />
+          <path d='M17 8a7 7 0 0 0-12-3L3 7m0-5v5h5M3 12a7 7 0 0 0 12 3l2-2m0 5v-5h-5' />
         </svg>
-        {shaded ? 'Shaded' : 'Wireframe'}
-      </span>
-    </button>
+        <span aria-live='polite'>Seed {seed?.toUpperCase() ?? '--------'}</span>
+      </button>
+    </div>
   )
 }
